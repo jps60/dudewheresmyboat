@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup><TargetFramework>net462</TargetFramework><LangVersion>latest</LangVersion></PropertyGroup>
+ <ItemGroup>
+  <ProjectReference Include="../../src/BoatPins/BoatPins.csproj" />
+  <Reference Include="UnityEngine.UI"><HintPath>$(GameManagedDirectory)/UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
+  <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  <PackageReference Include="BepInEx.Core" Version="5.4.21" PrivateAssets="all" />
+  <PackageReference Include="HarmonyX" Version="2.9.0" PrivateAssets="all" />
+  <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" PrivateAssets="all" />
+  <PackageReference Include="JotunnLib" Version="2.30.2" ExcludeAssets="build;buildTransitive" PrivateAssets="all" />
+  <PackageReference Include="ValheimGameLibs" Version="0.221.4" PrivateAssets="all" />
+ </ItemGroup>
+</Project>
