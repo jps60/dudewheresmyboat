@@ -15,7 +15,7 @@ namespace DudeWheresMyBoat
     {
         public const string PluginGUID = "com.dfg.dudewheresmyboat";
         public const string PluginName = "DudeWheresMyBoat";
-        public const string Version = "1.2.0";
+        public const string Version = "1.2.1";
         public const string PluginVersion = Version;
         public const string Guid = PluginGUID;
 

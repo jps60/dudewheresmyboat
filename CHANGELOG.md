@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1
+
+- Match the map checkbox's font size to the native label instead of auto-shrinking it.
+- Use measured native checkbox row spacing, including when Portal Lines is installed.
+
 ## 1.2.0
 
 - Add one large-map checkbox for all tracked vehicles, with configurable text, visibility and position.

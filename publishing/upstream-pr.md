@@ -18,6 +18,8 @@ The additions are separated into `FeatureConfig.cs` (bindings/order/migration), 
 
 The original dynamic PinType allocation is replaced with a built-in type plus per-pin sprites: current Valheim rejects values outside its visibility-filter array. This avoids icon-registry collisions as well.
 
+The map helper follows the native label's actual font size without shrinking, and measures native row spacing rather than using checkbox height. `MapToggleLayout.cs` contains the spacing calculation and is covered by regression checks.
+
 The author's project will need the eight PNGs as embedded resources, a Harmony reference for the two map hooks, and its existing game/UI/TextMeshPro references available to the new map helper. Do not replace the upstream project with this fork's csproj; adapt those small additions to its existing dependency setup.
 
 ## Handoff once DFG provides the source

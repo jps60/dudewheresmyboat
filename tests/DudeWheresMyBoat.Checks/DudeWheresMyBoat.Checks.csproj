@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
-  <ItemGroup><Compile Include="../../src/DudeWheresMyBoat/Palette.cs" Link="Palette.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../src/DudeWheresMyBoat/Palette.cs" Link="Palette.cs" /><Compile Include="../../src/DudeWheresMyBoat/MapToggleLayout.cs" Link="MapToggleLayout.cs" /></ItemGroup>
 </Project>

@@ -12,7 +12,7 @@ using UnityEngine;
 using DudeWheresMyBoat;
 using Plugin = DudeWheresMyBoat.DudeWheresMyBoatPlugin;
 
-[BepInPlugin("com.swiftfingers.dudewheresmyboat.probe", "DudeWheresMyBoat Private Probe", "1.2.0")]
+[BepInPlugin("com.swiftfingers.dudewheresmyboat.probe", "DudeWheresMyBoat Private Probe", "1.2.1")]
 [BepInDependency(Plugin.Guid)]
 [BepInDependency("com.jotunn.jotunn")]
 public sealed class Probe : BaseUnityPlugin
@@ -146,20 +146,31 @@ public sealed class Probe : BaseUnityPlugin
             ((RectTransform)native.transform).sizeDelta=new Vector2(260,30);
             var text=new GameObject("Label",typeof(RectTransform),typeof(TMPro.TextMeshProUGUI)); text.transform.SetParent(native.transform,false);
             text.GetComponent<TMPro.TMP_Text>().text="Public position";
+            var nativeText=text.GetComponent<TMPro.TMP_Text>();
+            nativeText.enableAutoSizing=true; nativeText.fontSizeMax=48; nativeText.fontSize=24;
             map.m_publicPosition=native;
+            var sharedObject=new GameObject("SharedMap",typeof(RectTransform),typeof(UnityEngine.UI.Toggle));
+            sharedObject.transform.SetParent(parent.transform,false);
+            ((RectTransform)sharedObject.transform).anchoredPosition=new Vector2(0,60);
             var portalObject=new GameObject("PortalLinesToggle",typeof(RectTransform),typeof(UnityEngine.UI.Toggle));
             portalObject.transform.SetParent(parent.transform,false);
-            ((RectTransform)portalObject.transform).anchoredPosition=new Vector2(0,40);
+            ((RectTransform)portalObject.transform).anchoredPosition=new Vector2(0,120);
             int nativeChanges=0; native.onValueChanged.AddListener(_=>nativeChanges++);
             sync.Invoke(controller,new object[]{map,true,"Dude, where's my boat?",Vector2.zero,Plugin._Enabled});
             var ours=root.GetComponentsInChildren<UnityEngine.UI.Toggle>(true).Single(t=>t.name=="DudeWheresMyBoatToggle");
-            Check(((RectTransform)ours.transform).anchoredPosition.y>40,"Map toggle overlaps Portal Lines");
+            Check(Mathf.Abs(((RectTransform)ours.transform).anchoredPosition.y-180)<.01f,"Map toggle did not preserve the 60-unit row spacing");
+            var ourText=ours.GetComponentInChildren<TMPro.TMP_Text>(true);
+            Check(!ourText.enableAutoSizing && ourText.fontSize==nativeText.fontSize,"Map toggle text is not the native font size");
             Check(ours.GetComponentInChildren<TMPro.TMP_Text>(true).text=="Dude, where's my boat?","Map label mismatch");
             ours.isOn=false;
             Check(!Plugin._Enabled.Value && native.isOn && nativeChanges==0,"Map toggle changed native public-position state or did not update Enabled");
             Plugin._Enabled.Value=true;
             sync.Invoke(controller,new object[]{map,true,"Vehicles",new Vector2(5,7),Plugin._Enabled});
             Check(ours.isOn && ours.GetComponentInChildren<TMPro.TMP_Text>(true).text=="Vehicles","Map toggle did not sync config or custom label");
+            nativeText.fontSize=28;
+            sync.Invoke(controller,new object[]{map,true,"Vehicles",new Vector2(5,7),Plugin._Enabled});
+            Check(ourText.fontSize==28,"Map toggle did not follow the native label after layout resized it");
+            Check(((RectTransform)ours.transform).anchoredPosition==new Vector2(5,187),"Map toggle offset did not preserve row spacing");
             Check(root.GetComponentsInChildren<UnityEngine.UI.Toggle>(true).Count(t=>t.name=="DudeWheresMyBoatToggle")==1,"Duplicate map toggle");
             sync.Invoke(controller,new object[]{map,false,"Vehicles",Vector2.zero,Plugin._Enabled});
             Check(!ours.gameObject.activeSelf,"Map toggle visibility setting failed");

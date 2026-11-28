@@ -15,3 +15,8 @@ foreach (var preset in Enum.GetValues<ColorPreset>().Where(p => p != ColorPreset
 var fallback = Palette.Resolve(ColorPreset.Custom, "bad", out bool ok);
 Check(!ok && fallback.R == 255 && fallback.G == 255 && fallback.B == 255 && fallback.A == 255, "Invalid custom falls back to white");
 Console.WriteLine("PASS: hex parsing, alpha, invalid values, presets and fallback.");
+Check(MapToggleLayout.RowSpacing(new List<float>{0,68})==68,"Use native row distance rather than checkbox height");
+Check(MapToggleLayout.RowSpacing(new List<float>{136,0,68,68})==68,"Portal Lines, unordered rows and duplicate coordinates preserve spacing");
+Check(MapToggleLayout.RowSpacing(new List<float>{42})==0,"A single row requires fallback spacing");
+Check(MapToggleLayout.RowSpacing(new List<float>())==0,"No rows requires fallback spacing");
+Console.WriteLine("PASS: native map row spacing and existing mod row positions.");
