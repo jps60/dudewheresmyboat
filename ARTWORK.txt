@@ -9,10 +9,10 @@ Bold silhouettes, pale interiors and charcoal outlines reduce detail for
 small map pins. The harpoon boat emphasizes its launcher; the longship has
 a long shallow hull; the drakkar has a heavy hull and angular dragon prow.
 
-The companion includes the eight 128px exports as separate PNGs and embedded
+The standalone fork includes the eight 128px exports as separate PNGs and embedded
 fallback artwork. Reviewed all eight at 32px. Actual readability still needs
 verification against the game's map and configured tint.
 
-Neutral artwork supports per-type hex tinting. The companion implements the
+Neutral artwork supports per-type hex tinting. The standalone fork implements the
 custom-icon toggle, presets, hex colors and optional individual PNG paths.
 See README.md for installation and settings.

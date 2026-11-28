@@ -4,19 +4,21 @@ $project=Split-Path -Parent $PSScriptRoot
 $game=(Resolve-Path -LiteralPath $GameDirectory).Path
 $profile=(Resolve-Path -LiteralPath $ProfilePath).Path
 if (Get-Process valheim -ErrorAction SilentlyContinue) { throw 'Valheim is running; refusing a second instance.' }
+if (!(Get-Process steam -ErrorAction SilentlyContinue)) { throw 'Steam must be running for the private startup probe.' }
 & $Dotnet build "$project/tests/RuntimeProbe/RuntimeProbe.csproj" -c Release "-p:GameManagedDirectory=$game/valheim_Data/Managed"
 if ($LASTEXITCODE) { throw 'Probe build failed' }
-$private=Join-Path $project '.tools/runtime'
+$private=Join-Path $project '.tools/runtime-fork'
 $plugins=Join-Path $private 'BepInEx/plugins'
 if (Test-Path -LiteralPath $private) { throw 'Private probe directory already exists; use a fresh checkout or rename the prior probe directory.' }
 New-Item -ItemType Directory -Force "$private/BepInEx/core",$plugins,"$private/saves" | Out-Null
 Copy-Item "$profile/BepInEx/core/*" "$private/BepInEx/core/" -Recurse
 Copy-Item "$profile/BepInEx/plugins/ValheimModding-Jotunn" $plugins -Recurse
-Copy-Item "$profile/BepInEx/plugins/DFG-DudeWheresMyBoat" $plugins -Recurse
-New-Item -ItemType Directory -Force "$plugins/BoatPins/icons" | Out-Null
-Copy-Item "$project/src/BoatPins/bin/Release/net462/BoatPins.dll" "$plugins/BoatPins/"
-Copy-Item "$project/src/BoatPins/Icons/*.png" "$plugins/BoatPins/icons/"
+New-Item -ItemType Directory -Force "$plugins/DudeWheresMyBoat/icons" | Out-Null
+Copy-Item "$project/src/DudeWheresMyBoat/bin/Release/net462/DudeWheresMyBoat.dll" "$plugins/DudeWheresMyBoat/"
+Copy-Item "$project/src/DudeWheresMyBoat/Icons/*.png" "$plugins/DudeWheresMyBoat/icons/"
 Copy-Item "$project/tests/RuntimeProbe/bin/Release/net462/RuntimeProbe.dll" $plugins
+New-Item -ItemType Directory -Force "$private/BepInEx/config" | Out-Null
+[IO.File]::WriteAllText("$private/BepInEx/config/com.dfg.dudewheresmyboat.cfg","[1 - General]`nEnabled = true`nTrackShips = false`nTrackCarts = true`nUpdateInterval = 7`n")
 $reg='Software\IronGate\Valheim'
 $key=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($reg)
 $snapshot=@{}

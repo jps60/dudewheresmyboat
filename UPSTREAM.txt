@@ -1,0 +1,19 @@
+DudeWheresMyBoat - Swiftfingers maintained standalone variant
+
+Original mod and design: DFG, DudeWheresMyBoat 1.0.0
+https://thunderstore.io/c/valheim/p/DFG/DudeWheresMyBoat/
+
+This version retains the original plugin GUID and general configuration
+interface and implements vehicle tracking in the replacement DLL itself.
+It does not require, load, or patch DFG's original DLL or the earlier
+BoatPins companion. The original package did not link a source repository;
+this repository is not a GitHub network fork of an upstream Git repository.
+
+Swiftfingers additions: standalone tracking implementation; drakkar, ram
+and catapult tracking; optional eight-type artwork; preset/hex colors and
+per-type PNG/color overrides; local-only pins and cartography protection.
+
+DFG is credited for the original mod. Swiftfingers is the author of the
+maintained package and new implementation/artwork. The included MIT license
+applies to the implementation and materials published in this repository;
+it does not relicense DFG's original distribution or any game assets.

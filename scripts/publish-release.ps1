@@ -5,18 +5,18 @@ $env:GCM_INTERACTIVE = 'Never'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $projectRoot
 if (git status --porcelain) { throw 'Commit the completed source changes before publishing a release.' }
-[xml]$project = Get-Content -LiteralPath (Join-Path $projectRoot 'src/BoatPins/BoatPins.csproj')
+[xml]$project = Get-Content -LiteralPath (Join-Path $projectRoot 'src/DudeWheresMyBoat/DudeWheresMyBoat.csproj')
 $Version = [string]$project.Project.PropertyGroup.Version
 if ($ExperimentalBranch -and ($Tag -or $ExperimentalBranch -notmatch '^experiment/[a-z0-9/-]+$')) { throw 'Experimental publishing requires an experiment/ branch and no stable tag argument.' }
 $isExperimental = [bool]$ExperimentalBranch
 if ($Tag -and $Tag -ne ('v' + $Version)) { throw 'Release tag mismatch.' }
-$archive = Join-Path $projectRoot "dist/BoatPins-$Version.zip"
+$archive = Join-Path $projectRoot "dist/DudeWheresMyBoat-$Version.zip"
 if (-not (Test-Path -LiteralPath $archive)) { throw 'Build archive is missing.' }
 & (Join-Path $PSScriptRoot 'test-package.ps1') -ArchivePath $archive
 $archiveHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
 $archiveSize = (Get-Item -LiteralPath $archive).Length
 $notes = if ($NotesPath) { [IO.File]::ReadAllText([IO.Path]::GetFullPath($NotesPath)) } else {
-    "Boat Pins $Version. Import the attached ZIP as a local mod in r2modman alongside DudeWheresMyBoat. Restart Valheim to load it. Configure icons and preset/custom hex colors in F1. Client-side; no server installation required."
+    "DudeWheresMyBoat $Version - Swiftfingers standalone fork. Disable DFG's original and the earlier BoatPins companion, then import this ZIP as a local mod in r2modman. The fork retains com.dfg.dudewheresmyboat.cfg. Configure custom icons, presets and hex colors in F1. Client-side; no server installation required. Original mod design by DFG."
 }
 $notes += "`r`n`r`nSHA-256: $archiveHash"
 $head = (git rev-parse HEAD).Trim()
@@ -26,7 +26,7 @@ $remoteHeads = @($remote | ForEach-Object { ($_ -split '\s+')[0] })
 if ($LASTEXITCODE -ne 0 -or $remoteHeads -notcontains $head) { throw 'Push the matching release commit/tag before publishing.' }
 $credentialFields = @{}
 if ($env:GITHUB_ACTIONS -eq 'true' -and $env:GITHUB_TOKEN) {
-    if ($env:GITHUB_REPOSITORY -cne 'jps60/boat-pins') { throw 'Unexpected CI repository.' }
+    if ($env:GITHUB_REPOSITORY -cne 'jps60/dudewheresmyboat') { throw 'Unexpected CI repository.' }
     $credentialFields.password = $env:GITHUB_TOKEN
 } else {
     $credentialResult = "protocol=https`nhost=github.com`n`n" | git -c credential.interactive=never credential fill 2>$null
@@ -36,8 +36,8 @@ if ($env:GITHUB_ACTIONS -eq 'true' -and $env:GITHUB_TOKEN) {
     }
 }
 if (-not $credentialFields.password) { throw 'GitHub authentication did not supply a credential.' }
-$headers = @{ Authorization = ('Bearer ' + $credentialFields.password); Accept = 'application/vnd.github+json'; 'User-Agent' = 'BoatPins-release'; 'X-GitHub-Api-Version' = '2022-11-28' }
-$repoApi = 'https://api.github.com/repos/jps60/boat-pins'
+$headers = @{ Authorization = ('Bearer ' + $credentialFields.password); Accept = 'application/vnd.github+json'; 'User-Agent' = 'DudeWheresMyBoat-release'; 'X-GitHub-Api-Version' = '2022-11-28' }
+$repoApi = 'https://api.github.com/repos/jps60/dudewheresmyboat'
 if ($env:GITHUB_ACTIONS -ne 'true') {
     $account = Invoke-RestMethod -Uri 'https://api.github.com/user' -Headers $headers
     if ($account.login -ne 'jps60') { throw 'Unexpected authenticated GitHub account.' }
@@ -51,7 +51,7 @@ if (-not $release) {
     $release = @($existingReleases | Where-Object { $_.tag_name -eq $tag }) | Select-Object -First 1
 }
 if (-not $release) {
-    $title = if ($isExperimental) { "BoatPins $Version - " + $ExperimentalBranch.Substring('experiment/'.Length).Replace('-', ' ') + " $ExperimentNumber" } else { "BoatPins $Version" }
+    $title = if ($isExperimental) { "DudeWheresMyBoat $Version - " + $ExperimentalBranch.Substring('experiment/'.Length).Replace('-', ' ') + " $ExperimentNumber" } else { "DudeWheresMyBoat $Version" }
     $body = @{ tag_name = $tag; target_commitish = $head; name = $title; body = $notes; draft = $true; prerelease = $isExperimental } | ConvertTo-Json -Depth 5
     $release = Invoke-RestMethod -Method Post -Uri ($repoApi + '/releases') -Headers $headers -ContentType 'application/json' -Body $body
 }
@@ -69,7 +69,7 @@ if ($release.draft) {
     $publication = @{ draft = $false; make_latest = $(if ($isExperimental) { 'false' } else { 'true' }) } | ConvertTo-Json
     $release = Invoke-RestMethod -Method Patch -Uri ($repoApi + '/releases/' + $release.id) -Headers $headers -ContentType 'application/json' -Body $publication
 }
-$publicHeaders = @{ Accept = 'application/vnd.github+json'; 'User-Agent' = 'BoatPins-public-release-check' }
+$publicHeaders = @{ Accept = 'application/vnd.github+json'; 'User-Agent' = 'DudeWheresMyBoat-public-release-check' }
 $published = Invoke-RestMethod -Uri ($repoApi + '/releases/tags/' + $tag) -Headers $publicHeaders
 $publicAsset = @($published.assets | Where-Object { $_.name -eq $assetName }) | Select-Object -First 1
 if ($published.draft -or -not $publicAsset) { throw 'Published asset is not publicly visible.' }

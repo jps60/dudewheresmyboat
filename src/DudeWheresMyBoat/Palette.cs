@@ -1,7 +1,7 @@
 using System;
 using System.Globalization;
 
-namespace BoatPins;
+namespace DudeWheresMyBoat;
 
 public enum ColorPreset { White, Gold, Blue, Green, Red, Purple, Custom }
 

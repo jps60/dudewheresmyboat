@@ -1,4 +1,4 @@
-using BoatPins;
+using DudeWheresMyBoat;
 
 void Check(bool condition, string description) { if (!condition) throw new Exception(description); }
 Check(Palette.TryHex("#aB03fF", out var rgb) && rgb.R == 171 && rgb.G == 3 && rgb.B == 255 && rgb.A == 255, "RGB is case insensitive and opaque");

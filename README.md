@@ -1,34 +1,39 @@
-# Boat Pins
+# DudeWheresMyBoat — Swiftfingers fork
 
-**Version 1.0.0 · Author: Swiftfingers**
+**Version 1.1.0 · Author: Swiftfingers**
 
-A client-side companion for DFG's DudeWheresMyBoat 1.0.0. Adds distinct, simplified map icons for raft, karve, longship, drakkar, Harpoon Longboat, cart, battering ram and catapult. Vehicle pins stay local and are excluded from cartography-table recordings.
+A standalone maintained variant of [DFG's DudeWheresMyBoat](https://thunderstore.io/c/valheim/p/DFG/DudeWheresMyBoat/). This is the replacement mod itself, with vehicle tracking, optional custom artwork and hex colors built into one DLL. It does not depend on DFG's DLL or the earlier BoatPins companion. Original mod design by DFG; see UPSTREAM.txt for provenance.
 
-Install BepInEx, Jotunn and [DudeWheresMyBoat](https://thunderstore.io/c/valheim/p/DFG/DudeWheresMyBoat/) first. Import `BoatPins-1.0.0.zip` as a local mod in r2modman. Restart Valheim. This companion runs on your client; it does not require installation on the server.
+Tracks raft, karve, longship, drakkar, Harpoon Longboat, cart, battering ram and catapult. Pin positions follow moving vehicles; disabled categories and destroyed vehicles lose their pins. All generated pins are local-only and excluded from cartography-table recordings.
+
+## Install or upgrade
+
+Keep BepInEx and Jotunn enabled. **Disable DFG-DudeWheresMyBoat and Swiftfingers-BoatPins before importing `DudeWheresMyBoat-1.1.0.zip` as a local mod in r2modman.** Restart Valheim. This is a client-side mod; no server installation is required.
+
+The fork retains the original plugin GUID and `BepInEx/config/com.dfg.dudewheresmyboat.cfg`. Existing **Enabled**, **TrackShips**, **TrackCarts**, and **UpdateInterval** values remain in use. Do not run the fork and original simultaneously.
+
+For an existing local profile, `scripts/install-r2modman.ps1 -ProfilePath 'path/to/profile'` installs the checked build, backs up/disables the original and companion, and migrates missing icon/color settings from the companion's configuration. Existing original settings take priority. It preserves the fork's enabled/disabled state on subsequent updates and never stops a running game.
 
 ## Settings
 
-Open F1 with BepInEx Configuration Manager installed, then find **Boat Pins**. Without Configuration Manager, close the game and edit `BepInEx/config/com.swiftfingers.boatpins.cfg`.
+Press **F1** with BepInEx Configuration Manager installed and select **DudeWheresMyBoat**. Changes take effect while playing. Without Configuration Manager, edit the original configuration file while the game is closed.
 
-- **UseCustomIcons**: switch between the included custom artwork and the original tracker's icons. Defaults to on.
+- **Enabled**, **TrackShips**, **TrackCarts**, **UpdateInterval**: original tracking controls. The interval controls vehicle discovery; existing pin positions update every frame.
+- **UseCustomIcons**: enable the eight simplified icons, or disable them to use native ship/cart artwork. Defaults to on.
 - **ColorPreset**: White, Gold, Blue, Green, Red, Purple, or Custom.
-- **CustomColor**: choose Custom above and enter `#RRGGBB`, such as `#35A7FF`. Optional `#RRGGBBAA` includes opacity (`FF` opaque, `00` invisible). Invalid input falls back to white.
-- Each vehicle's **ColorOverride** accepts the same hex formats; leave blank to inherit the global color. Invalid overrides inherit the global color.
-- Each vehicle's **IconFile** points to a separate PNG. Relative paths start beside BoatPins.dll. Missing/invalid files fall back to embedded artwork. PNGs must be at most 2048×2048 and 4 MiB. Restart the game after editing a PNG on disk, or toggle UseCustomIcons off and on to reload.
-- **TrackSiegeEngines**: track battering rams and catapults. Drakkars follow the original mod's TrackShips setting. Boats and carts retain the original mod's tracking controls and interval.
+- **CustomColor**: choose Custom above and enter `#RRGGBB`, such as `#35A7FF`, or `#RRGGBBAA` with opacity. Invalid values fall back to white.
+- Each vehicle's **ColorOverride** accepts the same hex formats; blank or invalid values inherit the global color.
+- Each vehicle's **IconFile** points to a separate PNG relative to DudeWheresMyBoat.dll, or an absolute path. Missing/invalid files use embedded artwork. PNGs must be at most 2048×2048 and 4 MiB. Toggle custom icons off/on after editing a PNG to reload it.
+- **TrackSiegeEngines** controls battering rams and catapults. **TrackShips** includes drakkars and Harpoon Longboats. The Harpoon Longboat appears only when a mod supplies `piece_harpoonlongboat`.
 
-Changes in F1 take effect immediately; new tracking settings take effect on the next tracker refresh. Colors apply to both icon styles. White preserves the artwork. Very dark colors or low opacity may be hard to see.
+Colors apply to both icon styles; White preserves the artwork. The cartography guard targets this mod's own live pin references. It does not delete existing recorded pins or filter user-created map markers by name or position.
 
-Cartography protection targets only the original tracker's own live pin references. It does not delete existing recorded pins or affect user-created map markers. The original tracker already requests unsaved pins; this companion reasserts that flag during updates and immediately before table export.
+The package includes individual 128px PNGs and embedded fallbacks. Artwork is original Valheim-inspired image_gen output; generation prompts are in prompts.json.
 
-The Harpoon Longboat icon is included, but its vehicle appears only if a mod providing `piece_harpoonlongboat` is installed. All artwork is original Valheim-inspired art generated using image_gen; exact prompts are in `prompts.json`. Individual 128px PNGs are included next to the DLL and embedded as fallbacks.
+## Build and validation
 
-## Build
+Requires .NET 8 SDK, PowerShell and Valheim. Run `scripts/build.ps1 -ManagedDirectory 'path/to/Valheim/valheim_Data/Managed'`, with optional `-Dotnet` for a private SDK. The script restores locked dependencies, builds, runs color checks and validates ZIP contents/checksums. No game or dependency DLLs are distributed.
 
-Requires .NET 8 SDK, PowerShell and an installed copy of Valheim. Run `scripts/build.ps1 -ManagedDirectory 'path/to/Valheim/valheim_Data/Managed'`. This restores locked dependencies, builds the plugin, runs color checks and validates the ZIP. Use `-Dotnet` to select a private SDK. No game or dependency DLLs are distributed.
+Validated standalone startup against Valheim 1.0.21 and Jotunn 2.30.3 without DFG's DLL or the companion: original identity/configuration, map hooks, all eight sprites, seven vanilla prefab names, icon switching/UI sprite restoration, hex colors, overrides, fallback artwork, and tracker-only cartography exclusion. Full gameplay and multiplayer validation remain outstanding. A private tracking simulation is included in tests/RuntimeProbe; it must run only with no normal Valheim instance running, using muted audio, private saves and plugins, and preserved graphics/audio preferences.
 
-Source and releases: https://github.com/jps60/boat-pins
-
-## Validation
-
-Validated against installed Valheim 1.0.21 with DudeWheresMyBoat 1.0.0 and Jotunn 2.30.3. Checks cover strict hex/alpha parsing, package contents, all game/Unity member references, Harmony hook installation, all eight decoded icons, seven native prefab names, custom-icon switching, original UI sprite restoration, per-type color inheritance, missing-file fallback, and tracker-only cartography exclusion. Runtime checks use a muted private startup probe; full multiplayer and live sailing/siege gameplay have not been tested.
+Source and releases: https://github.com/jps60/dudewheresmyboat

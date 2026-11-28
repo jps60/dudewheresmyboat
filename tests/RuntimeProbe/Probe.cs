@@ -9,9 +9,10 @@ using BepInEx.Configuration;
 using HarmonyLib;
 using Jotunn.Managers;
 using UnityEngine;
-using BoatPins;
+using DudeWheresMyBoat;
+using Plugin = DudeWheresMyBoat.DudeWheresMyBoatPlugin;
 
-[BepInPlugin("com.swiftfingers.boatpins.probe", "Boat Pins Private Probe", "1.0.0")]
+[BepInPlugin("com.swiftfingers.dudewheresmyboat.probe", "DudeWheresMyBoat Private Probe", "1.1.0")]
 [BepInDependency(Plugin.Guid)]
 [BepInDependency("com.jotunn.jotunn")]
 public sealed class Probe : BaseUnityPlugin
@@ -46,11 +47,14 @@ public sealed class Probe : BaseUnityPlugin
         try
         {
             var plugin = (Plugin)Chainloader.PluginInfos[Plugin.Guid].Instance;
-            Check(plugin.enabled && (bool)AccessTools.Field(typeof(Plugin), "ready").GetValue(plugin), "Companion was not activated");
-            var tracker = Chainloader.PluginInfos[Plugin.TrackerGuid].Instance.GetType();
-            foreach (var target in new[] { AccessTools.Method(tracker,"UpdateVehicleList"), AccessTools.Method(tracker,"Update"), AccessTools.Method(tracker,"GetZDOName"), AccessTools.Method(typeof(Minimap),"UpdatePins"), AccessTools.Method(typeof(Minimap),"GetSharedMapData") })
+            Check(plugin.enabled && (bool)AccessTools.Field(typeof(Plugin), "ready").GetValue(plugin), "Standalone fork was not activated");
+            Check(plugin.Info.Metadata.GUID=="com.dfg.dudewheresmyboat" && plugin.Info.Metadata.Version.ToString()=="1.1.0", "Original identity or fork version mismatch");
+            Check(!Chainloader.PluginInfos.ContainsKey("com.swiftfingers.boatpins"),"Companion must not be loaded");
+            Check(!Plugin._TrackShips.Value && Plugin._TrackCarts.Value && Plugin._UpdateInterval.Value==7f,"Existing tracker configuration was not retained");
+            Plugin._TrackShips.Value=true;
+            foreach (var target in new[] { AccessTools.Method(typeof(Minimap),"UpdatePins"), AccessTools.Method(typeof(Minimap),"GetSharedMapData") })
                 Check(Harmony.GetPatchInfo(target)?.Owners.Contains(Plugin.Guid) == true, "Missing Harmony patch: " + target);
-            Logger.LogInfo("BOAT PASS: all five Harmony hooks installed");
+            Logger.LogInfo("BOAT PASS: standalone fork, original plugin identity/config, no companion, both map hooks installed");
             var vehicles = ((IEnumerable)AccessTools.Field(typeof(Plugin), "vehicles").GetValue(plugin)).Cast<object>().ToArray();
             var reload = AccessTools.Method(typeof(Plugin), "ReloadStyles");
             reload.Invoke(plugin, null);
@@ -106,7 +110,7 @@ public sealed class Probe : BaseUnityPlugin
             config["1 - Icons","UseCustomIcons"].BoxedValue=true;
             Destroy(ui); Destroy(original); Destroy(texture);
             Logger.LogInfo("BOAT PASS: map UI sprite assignment and original-icon restoration");
-            var pins = (Dictionary<ZDOID,Minimap.PinData>)AccessTools.Field(tracker,"_activePins").GetValue(null);
+            var pins = (Dictionary<ZDOID,Minimap.PinData>)AccessTools.Field(typeof(Plugin),"_activePins").GetValue(null);
             Check(pins.Count == 0,"Startup tracker unexpectedly has live pins");
             var own = new Minimap.PinData { m_save=true };
             var user = new Minimap.PinData { m_save=true };
@@ -115,10 +119,70 @@ public sealed class Probe : BaseUnityPlugin
             Check(!own.m_save && user.m_save,"Cartography filter changed an unrelated pin or failed to exclude its own pin");
             pins.Clear();
             Logger.LogInfo("BOAT PASS: cartography exclusion targets only tracker-owned pin references");
+            VerifyStandaloneTracking(plugin, vehicles);
             Check(AudioListener.volume == 0f && AudioListener.pause,"Private listener is not muted");
             Logger.LogInfo("BOAT PROBE PASS: isolated startup verification complete");
         }
         catch (Exception ex) { exit=2; Logger.LogError("BOAT PROBE FAIL: " + ex); }
         finished=true; Application.Quit(exit);
+    }
+
+    private void VerifyStandaloneTracking(Plugin plugin, object[] vehicles)
+    {
+        var mapField=AccessTools.Field(typeof(Minimap),"s_instance");
+        var manField=AccessTools.Field(typeof(ZDOMan),"s_instance");
+        var rpcField=AccessTools.Field(typeof(ZRoutedRpc),"s_instance");
+        var gameProperty=AccessTools.Property(typeof(Game),"instance");
+        var priorMap=mapField.GetValue(null); var priorMan=manField.GetValue(null); var priorRpc=rpcField.GetValue(null);
+        var priorGame=gameProperty.GetValue(null,null);
+        Check(priorMan==null,"Refusing to mutate an existing ZDO world");
+        var ui=new GameObject("PrivateMap"); ui.SetActive(false);
+        try
+        {
+            if (priorGame==null) gameProperty.SetValue(null,ui.AddComponent<Game>(),null);
+            var map=ui.AddComponent<Minimap>(); mapField.SetValue(null,map);
+            AccessTools.Field(typeof(Minimap),"m_visibleIconTypes").SetValue(map,Enumerable.Repeat(true,Enum.GetValues(typeof(Minimap.PinType)).Length).ToArray());
+            var fallback=(Sprite)AccessTools.Field(vehicles[0].GetType(),"Sprite").GetValue(vehicles[0]);
+            map.m_icons.Add(new Minimap.SpriteData { m_name=Minimap.PinType.Icon3,m_icon=fallback });
+            new ZRoutedRpc(true);
+            var manager=new ZDOMan(512);
+            var zdos=new List<ZDO>();
+            foreach (var v in vehicles)
+            {
+                var hash=(int)AccessTools.Field(v.GetType(),"Hash").GetValue(v);
+                var zdo=manager.CreateNewZDO(Vector3.zero,hash); zdo.SetPrefab(hash);
+                var sector=AccessTools.Method(typeof(ZDO),"GetSectorIndex").Invoke(zdo,null);
+                AccessTools.Method(typeof(ZDOMan),"AddToSector").Invoke(manager,new object[]{zdo,sector}); zdos.Add(zdo);
+            }
+            var pins=(Dictionary<ZDOID,Minimap.PinData>)AccessTools.Field(typeof(Plugin),"_activePins").GetValue(null);
+            var update=AccessTools.Method(typeof(Plugin),"Update");
+            update.Invoke(plugin,null);
+            Check(pins.Count==8,"Standalone tracker did not discover all eight vehicles: "+pins.Count);
+            foreach (var pin in pins.Values) Check(!pin.m_save && pin.m_icon,"Pin must be local-only and have a sprite");
+            update.Invoke(plugin,null); Check(pins.Count==8,"Repeated update duplicated pins");
+            // Movement uses the existing pin reference; it must not add a historical pin at the old position.
+            var original=pins[zdos[0].m_uid];
+            AccessTools.Field(typeof(ZDO),"m_position").SetValue(zdos[0],new Vector3(25f,3f,12f));
+            update.Invoke(plugin,null); Check(pins[zdos[0].m_uid]==original && original.m_pos==new Vector3(25f,3f,12f),"Moving vehicle pin did not follow its ZDO");
+            Plugin._TrackShips.Value=false;
+            update.Invoke(plugin,null); Check(pins.Count==3,"TrackShips=false did not leave just cart and siege engines");
+            plugin.Config["2 - Tracking","TrackSiegeEngines"].BoxedValue=false;
+            update.Invoke(plugin,null); Check(pins.Count==1 && pins.ContainsKey(zdos[5].m_uid),"Siege toggle must leave only the cart");
+            Plugin._Enabled.Value=false;
+            update.Invoke(plugin,null); Check(pins.Count==0,"Disabled tracker retained pins");
+            Plugin._Enabled.Value=true; Plugin._TrackShips.Value=true;
+            plugin.Config["2 - Tracking","TrackSiegeEngines"].BoxedValue=true;
+            update.Invoke(plugin,null); Check(pins.Count==8,"Tracker did not recover after re-enabling");
+            zdos[0].SetPrefab(-1);
+            update.Invoke(plugin,null); Check(pins.Count==7,"Destroyed vehicle pin was not removed");
+            Logger.LogInfo("BOAT PASS: standalone eight-type discovery, moving pins, no duplicates, tracking toggles, re-enable and destroyed-vehicle cleanup");
+        }
+        finally
+        {
+            AccessTools.Method(typeof(Plugin),"ClearPins").Invoke(plugin,null);
+            mapField.SetValue(null,priorMap); manField.SetValue(null,priorMan); rpcField.SetValue(null,priorRpc);
+            gameProperty.SetValue(null,priorGame,null);
+            Destroy(ui);
+        }
     }
 }
