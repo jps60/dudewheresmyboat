@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.2
+
+- Use the native Cartography Table toggle's grey indicator instead of the public-player icon.
+- Clone the complete native row to retain its translucent grey background, including wrapped layouts.
+- Keep tracking enabled/disabled independently of native public-position and shared-map controls.
+
 ## 1.2.1
 
 - Match the map checkbox's font size to the native label instead of auto-shrinking it.

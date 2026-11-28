@@ -20,6 +20,8 @@ The original dynamic PinType allocation is replaced with a built-in type plus pe
 
 The map helper follows the native label's actual font size without shrinking, and measures native row spacing rather than using checkbox height. `MapToggleLayout.cs` contains the spacing calculation and is covered by regression checks.
 
+The presentation is cloned from the native Cartography Table control, including its grey indicator and row background. The cloned event is replaced with a fresh tracking-only handler; it must never invoke the original `OnToggleSharedMapData` handler. Native graphics are reused without changing shared sprite or material assets.
+
 The author's project will need the eight PNGs as embedded resources, a Harmony reference for the two map hooks, and its existing game/UI/TextMeshPro references available to the new map helper. Do not replace the upstream project with this fork's csproj; adapt those small additions to its existing dependency setup.
 
 ## Handoff once DFG provides the source
