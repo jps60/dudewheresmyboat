@@ -7,7 +7,7 @@ if (Get-Process valheim -ErrorAction SilentlyContinue) { throw 'Valheim is runni
 if (!(Get-Process steam -ErrorAction SilentlyContinue)) { throw 'Steam must be running for the private startup probe.' }
 & $Dotnet build "$project/tests/RuntimeProbe/RuntimeProbe.csproj" -c Release "-p:GameManagedDirectory=$game/valheim_Data/Managed"
 if ($LASTEXITCODE) { throw 'Probe build failed' }
-$private=Join-Path $project '.tools/runtime-fork'
+$private=Join-Path $project '.tools/runtime-map-toggle'
 $plugins=Join-Path $private 'BepInEx/plugins'
 if (Test-Path -LiteralPath $private) { throw 'Private probe directory already exists; use a fresh checkout or rename the prior probe directory.' }
 New-Item -ItemType Directory -Force "$private/BepInEx/core",$plugins,"$private/saves" | Out-Null
@@ -18,7 +18,7 @@ Copy-Item "$project/src/DudeWheresMyBoat/bin/Release/net462/DudeWheresMyBoat.dll
 Copy-Item "$project/src/DudeWheresMyBoat/Icons/*.png" "$plugins/DudeWheresMyBoat/icons/"
 Copy-Item "$project/tests/RuntimeProbe/bin/Release/net462/RuntimeProbe.dll" $plugins
 New-Item -ItemType Directory -Force "$private/BepInEx/config" | Out-Null
-[IO.File]::WriteAllText("$private/BepInEx/config/com.dfg.dudewheresmyboat.cfg","[1 - General]`nEnabled = true`nTrackShips = false`nTrackCarts = true`nUpdateInterval = 7`n")
+[IO.File]::WriteAllText("$private/BepInEx/config/com.dfg.dudewheresmyboat.cfg","[1 - General]`nEnabled = true`nTrackShips = false`nTrackCarts = true`nUpdateInterval = 7`n[1 - Icons]`nUseCustomIcons = true`nColorPreset = Red`nCustomColor = #ABCDEF`n[2 - Tracking]`nTrackSiegeEngines = false`n[3 - Raft]`nColorOverride = #112233`nIconFile = missing.png`n")
 $reg='Software\IronGate\Valheim'
 $key=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($reg)
 $snapshot=@{}

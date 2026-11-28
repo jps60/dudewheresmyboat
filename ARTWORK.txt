@@ -14,5 +14,6 @@ fallback artwork. Reviewed all eight at 32px. Actual readability still needs
 verification against the game's map and configured tint.
 
 Neutral artwork supports per-type hex tinting. The standalone fork implements the
-custom-icon toggle, presets, hex colors and optional individual PNG paths.
+custom-icon toggle, presets and per-type hex colors. Artwork is embedded;
+there are no configurable PNG paths.
 See README.md for installation and settings.

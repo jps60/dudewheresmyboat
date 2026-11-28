@@ -1,0 +1,4 @@
+User-supplied DudeWheresMyBoat 1.0.0 decompilation.
+SHA-256: 3DDB18261CA40551398388909176AA5490AD23BDDDB5EE53F67C4B7AFA4CCBB3
+Assembly informational revision: 901b84ab23f2f10926b13865f9b40bb283490874
+This is a review reference, not an upstream Git base or original source project.

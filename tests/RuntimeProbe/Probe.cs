@@ -12,7 +12,7 @@ using UnityEngine;
 using DudeWheresMyBoat;
 using Plugin = DudeWheresMyBoat.DudeWheresMyBoatPlugin;
 
-[BepInPlugin("com.swiftfingers.dudewheresmyboat.probe", "DudeWheresMyBoat Private Probe", "1.1.0")]
+[BepInPlugin("com.swiftfingers.dudewheresmyboat.probe", "DudeWheresMyBoat Private Probe", "1.2.0")]
 [BepInDependency(Plugin.Guid)]
 [BepInDependency("com.jotunn.jotunn")]
 public sealed class Probe : BaseUnityPlugin
@@ -48,10 +48,17 @@ public sealed class Probe : BaseUnityPlugin
         {
             var plugin = (Plugin)Chainloader.PluginInfos[Plugin.Guid].Instance;
             Check(plugin.enabled && (bool)AccessTools.Field(typeof(Plugin), "ready").GetValue(plugin), "Standalone fork was not activated");
-            Check(plugin.Info.Metadata.GUID=="com.dfg.dudewheresmyboat" && plugin.Info.Metadata.Version.ToString()=="1.1.0", "Original identity or fork version mismatch");
+            Check(plugin.Info.Metadata.GUID=="com.dfg.dudewheresmyboat" && plugin.Info.Metadata.Version.ToString()==Plugin.Version, "Original identity or fork version mismatch");
             Check(!Chainloader.PluginInfos.ContainsKey("com.swiftfingers.boatpins"),"Companion must not be loaded");
             Check(!Plugin._TrackShips.Value && Plugin._TrackCarts.Value && Plugin._UpdateInterval.Value==7f,"Existing tracker configuration was not retained");
             Plugin._TrackShips.Value=true;
+            Check(!Plugin._TrackSiegeEngines.Value,"Legacy siege setting was not migrated");
+            Plugin._TrackSiegeEngines.Value=true;
+            Check((ColorPreset)plugin.Config["2 - Icons","ColorPreset"].BoxedValue==ColorPreset.Red,"Legacy preset was not migrated");
+            Check((string)plugin.Config["4 - Color overrides","raftColor"].BoxedValue=="#112233","Legacy color override was not migrated");
+            Check(!plugin.Config.Keys.Any(k=>k.Key=="IconFile"),"Retired icon file fields are still exposed");
+            Check(!System.IO.File.ReadAllText(plugin.Config.ConfigFilePath).Contains("IconFile"),"Retired icon file fields are still saved");
+            plugin.Config["4 - Color overrides","raftColor"].BoxedValue="";
             foreach (var target in new[] { AccessTools.Method(typeof(Minimap),"UpdatePins"), AccessTools.Method(typeof(Minimap),"GetSharedMapData") })
                 Check(Harmony.GetPatchInfo(target)?.Owners.Contains(Plugin.Guid) == true, "Missing Harmony patch: " + target);
             Logger.LogInfo("BOAT PASS: standalone fork, original plugin identity/config, no companion, both map hooks installed");
@@ -69,31 +76,27 @@ public sealed class Probe : BaseUnityPlugin
             }
             Logger.LogInfo("BOAT PASS: eight PNG sprites decode; seven vanilla prefab names verified");
             var config = plugin.Config;
-            config["1 - Icons","ColorPreset"].BoxedValue = ColorPreset.Custom;
-            config["1 - Icons","CustomColor"].BoxedValue = "#12345680";
+            config["2 - Icons","ColorPreset"].BoxedValue = ColorPreset.Custom;
+            config["2 - Icons","CustomColor"].BoxedValue = "#12345680";
             reload.Invoke(plugin,null);
             var colorField = AccessTools.Field(vehicles[0].GetType(),"Color");
             var color = (Color)colorField.GetValue(vehicles[0]);
             Check(Math.Abs(color.r - 18f/255) < .001f && Math.Abs(color.a - 128f/255) < .001f,"Hex RGBA tint mismatch");
-            config["3 - Raft","ColorOverride"].BoxedValue = "#FF0000";
+            config["4 - Color overrides","raftColor"].BoxedValue = "#FF0000";
             reload.Invoke(plugin,null);
             color = (Color)colorField.GetValue(vehicles[0]); Check(color.r==1f && color.g==0f,"Per-type override mismatch");
-            config["3 - Raft","ColorOverride"].BoxedValue = "invalid";
+            config["4 - Color overrides","raftColor"].BoxedValue = "invalid";
             reload.Invoke(plugin,null);
             color = (Color)colorField.GetValue(vehicles[0]); Check(Math.Abs(color.r-18f/255)<.001f,"Invalid override did not inherit");
-            config["3 - Raft","ColorOverride"].BoxedValue = "";
-            config["3 - Raft","IconFile"].BoxedValue = "missing-file.png";
-            reload.Invoke(plugin,null);
-            Check((Sprite)AccessTools.Field(vehicles[0].GetType(),"Sprite").GetValue(vehicles[0]),"Embedded fallback failed");
-            config["3 - Raft","IconFile"].BoxedValue = "icons/raft.png";
-            config["1 - Icons","UseCustomIcons"].BoxedValue = false;
+            config["4 - Color overrides","raftColor"].BoxedValue = "";
+            config["2 - Icons","UseCustomIcons"].BoxedValue = false;
             reload.Invoke(plugin,null);
             foreach (var v in vehicles) Check(!(Sprite)AccessTools.Field(v.GetType(),"Sprite").GetValue(v),"Custom icon toggle retained a sprite");
-            config["1 - Icons","UseCustomIcons"].BoxedValue = true;
-            config["1 - Icons","ColorPreset"].BoxedValue = ColorPreset.White;
-            config["1 - Icons","CustomColor"].BoxedValue = "#FFFFFF";
+            config["2 - Icons","UseCustomIcons"].BoxedValue = true;
+            config["2 - Icons","ColorPreset"].BoxedValue = ColorPreset.White;
+            config["2 - Icons","CustomColor"].BoxedValue = "#FFFFFF";
             reload.Invoke(plugin,null);
-            Logger.LogInfo("BOAT PASS: custom toggle, RGBA, per-type override, invalid-input fallback and embedded fallback");
+            Logger.LogInfo("BOAT PASS: configuration migration, removed file fields, embedded artwork, RGBA and per-type colors");
             var texture=new Texture2D(2,2);
             var original=Sprite.Create(texture,new Rect(0,0,2,2),new Vector2(.5f,.5f));
             var ui=new GameObject("PrivatePinUI",typeof(RectTransform)); ui.SetActive(false);
@@ -104,10 +107,10 @@ public sealed class Probe : BaseUnityPlugin
             var apply=AccessTools.Method(typeof(Plugin),"ApplyAppearance");
             apply.Invoke(plugin,new object[]{displayed,appearance});
             Check(displayed.m_icon!=original && pinImage.sprite==displayed.m_icon,"Custom sprite did not reach map UI image");
-            config["1 - Icons","UseCustomIcons"].BoxedValue=false;
+            config["2 - Icons","UseCustomIcons"].BoxedValue=false;
             apply.Invoke(plugin,new object[]{displayed,appearance});
             Check(displayed.m_icon==original && pinImage.sprite==original,"Toggle did not restore original map UI sprite");
-            config["1 - Icons","UseCustomIcons"].BoxedValue=true;
+            config["2 - Icons","UseCustomIcons"].BoxedValue=true;
             Destroy(ui); Destroy(original); Destroy(texture);
             Logger.LogInfo("BOAT PASS: map UI sprite assignment and original-icon restoration");
             var pins = (Dictionary<ZDOID,Minimap.PinData>)AccessTools.Field(typeof(Plugin),"_activePins").GetValue(null);
@@ -119,12 +122,50 @@ public sealed class Probe : BaseUnityPlugin
             Check(!own.m_save && user.m_save,"Cartography filter changed an unrelated pin or failed to exclude its own pin");
             pins.Clear();
             Logger.LogInfo("BOAT PASS: cartography exclusion targets only tracker-owned pin references");
+            VerifyMapToggle(plugin);
             VerifyStandaloneTracking(plugin, vehicles);
             Check(AudioListener.volume == 0f && AudioListener.pause,"Private listener is not muted");
             Logger.LogInfo("BOAT PROBE PASS: isolated startup verification complete");
         }
         catch (Exception ex) { exit=2; Logger.LogError("BOAT PROBE FAIL: " + ex); }
         finished=true; Application.Quit(exit);
+    }
+
+    private void VerifyMapToggle(Plugin plugin)
+    {
+        var root=new GameObject("PrivateMapToggleTest"); root.SetActive(false);
+        var controller=AccessTools.Field(typeof(Plugin),"mapToggle").GetValue(plugin);
+        var sync=AccessTools.Method(controller.GetType(),"Sync");
+        try
+        {
+            var map=root.AddComponent<Minimap>(); map.m_largeRoot=root;
+            var parent=new GameObject("Controls",typeof(RectTransform)); parent.transform.SetParent(root.transform,false);
+            var nativeObject=new GameObject("PublicPosition",typeof(RectTransform),typeof(UnityEngine.UI.Toggle));
+            nativeObject.transform.SetParent(parent.transform,false);
+            var native=nativeObject.GetComponent<UnityEngine.UI.Toggle>(); native.isOn=true;
+            ((RectTransform)native.transform).sizeDelta=new Vector2(260,30);
+            var text=new GameObject("Label",typeof(RectTransform),typeof(TMPro.TextMeshProUGUI)); text.transform.SetParent(native.transform,false);
+            text.GetComponent<TMPro.TMP_Text>().text="Public position";
+            map.m_publicPosition=native;
+            var portalObject=new GameObject("PortalLinesToggle",typeof(RectTransform),typeof(UnityEngine.UI.Toggle));
+            portalObject.transform.SetParent(parent.transform,false);
+            ((RectTransform)portalObject.transform).anchoredPosition=new Vector2(0,40);
+            int nativeChanges=0; native.onValueChanged.AddListener(_=>nativeChanges++);
+            sync.Invoke(controller,new object[]{map,true,"Dude, where's my boat?",Vector2.zero,Plugin._Enabled});
+            var ours=root.GetComponentsInChildren<UnityEngine.UI.Toggle>(true).Single(t=>t.name=="DudeWheresMyBoatToggle");
+            Check(((RectTransform)ours.transform).anchoredPosition.y>40,"Map toggle overlaps Portal Lines");
+            Check(ours.GetComponentInChildren<TMPro.TMP_Text>(true).text=="Dude, where's my boat?","Map label mismatch");
+            ours.isOn=false;
+            Check(!Plugin._Enabled.Value && native.isOn && nativeChanges==0,"Map toggle changed native public-position state or did not update Enabled");
+            Plugin._Enabled.Value=true;
+            sync.Invoke(controller,new object[]{map,true,"Vehicles",new Vector2(5,7),Plugin._Enabled});
+            Check(ours.isOn && ours.GetComponentInChildren<TMPro.TMP_Text>(true).text=="Vehicles","Map toggle did not sync config or custom label");
+            Check(root.GetComponentsInChildren<UnityEngine.UI.Toggle>(true).Count(t=>t.name=="DudeWheresMyBoatToggle")==1,"Duplicate map toggle");
+            sync.Invoke(controller,new object[]{map,false,"Vehicles",Vector2.zero,Plugin._Enabled});
+            Check(!ours.gameObject.activeSelf,"Map toggle visibility setting failed");
+            Logger.LogInfo("BOAT PASS: one map checkbox, Portal Lines spacing, custom text/offset, config synchronization, independent native checkbox and hide setting");
+        }
+        finally { AccessTools.Method(controller.GetType(),"Dispose").Invoke(controller,null); Destroy(root); }
     }
 
     private void VerifyStandaloneTracking(Plugin plugin, object[] vehicles)
@@ -166,12 +207,12 @@ public sealed class Probe : BaseUnityPlugin
             update.Invoke(plugin,null); Check(pins[zdos[0].m_uid]==original && original.m_pos==new Vector3(25f,3f,12f),"Moving vehicle pin did not follow its ZDO");
             Plugin._TrackShips.Value=false;
             update.Invoke(plugin,null); Check(pins.Count==3,"TrackShips=false did not leave just cart and siege engines");
-            plugin.Config["2 - Tracking","TrackSiegeEngines"].BoxedValue=false;
+            Plugin._TrackSiegeEngines.Value=false;
             update.Invoke(plugin,null); Check(pins.Count==1 && pins.ContainsKey(zdos[5].m_uid),"Siege toggle must leave only the cart");
             Plugin._Enabled.Value=false;
             update.Invoke(plugin,null); Check(pins.Count==0,"Disabled tracker retained pins");
             Plugin._Enabled.Value=true; Plugin._TrackShips.Value=true;
-            plugin.Config["2 - Tracking","TrackSiegeEngines"].BoxedValue=true;
+            Plugin._TrackSiegeEngines.Value=true;
             update.Invoke(plugin,null); Check(pins.Count==8,"Tracker did not recover after re-enabling");
             zdos[0].SetPrefab(-1);
             update.Invoke(plugin,null); Check(pins.Count==7,"Destroyed vehicle pin was not removed");

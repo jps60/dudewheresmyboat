@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0
+
+- Add one large-map checkbox for all tracked vehicles, with configurable text, visibility and position.
+- Share its checked state with Enabled, including re-enabling after starting with tracking off.
+- Place siege-engine tracking immediately below carts in General.
+- Group global icon/color settings and per-vehicle color overrides; migrate existing settings.
+- Remove configurable icon paths and use the included artwork directly.
+- Restore the original coroutine and tracking method layout; keep new settings/art/UI in helper files for upstream review.
+
 ## 1.1.0
 
 - Replace the companion architecture with a standalone DudeWheresMyBoat fork.

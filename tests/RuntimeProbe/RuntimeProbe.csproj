@@ -3,6 +3,7 @@
  <ItemGroup>
   <ProjectReference Include="../../src/DudeWheresMyBoat/DudeWheresMyBoat.csproj" />
   <Reference Include="UnityEngine.UI"><HintPath>$(GameManagedDirectory)/UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
+  <Reference Include="Unity.TextMeshPro"><HintPath>$(GameManagedDirectory)/Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>
   <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   <PackageReference Include="BepInEx.Core" Version="5.4.21" PrivateAssets="all" />
   <PackageReference Include="HarmonyX" Version="2.9.0" PrivateAssets="all" />
